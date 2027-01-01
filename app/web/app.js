@@ -10,6 +10,7 @@ let profil = null;      // { d, h[] } vom Server
 let rechnung = null;    // Ergebnis der Auswertung
 let anfrage = 0;
 let netz = { punkte: [], strecken: [], passwort: false };
+let hamnet = { punkte: [], strecken: [] };   // aus der HamnetDB, nur zum Ansehen und Auswählen
 let passwort = sessionStorage.getItem("passwort") ?? "";
 let passen = false;      // Strecke nach dem Laden ins Bild rücken
 
@@ -30,6 +31,13 @@ function lies(text) {
   if (!k) return null;
   const lat = +k[1].replace(",", "."), lng = +k[2].replace(",", ".");
   return Math.abs(lat) <= 85 && Math.abs(lng) < 180 ? { lat, lng } : null;
+}
+const gleich = (x, y) => x.toLowerCase() === y.toLowerCase();
+/** Eingabe als Name eines festen Punkts, Rufzeichen der HamnetDB, Locator oder Koordinaten. */
+function suche(t) {
+  const n = t.trim(), p = netz.punkte.find((x) => gleich(x.name, n));
+  if (p) return { ...p, punkt: p.id };
+  return hamnet.punkte.find((x) => gleich(x.id, n)) ?? lies(n);
 }
 const text = (p) => `${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}`;
 
@@ -66,8 +74,10 @@ for (const s of ["a", "b"]) {
   marken[s] = new maplibregl.Marker({ element: el, draggable: true });
   marken[s].on("dragend", () => setze(s, marken[s].getLngLat()));
   $(`p${s}`).addEventListener("change", () => {
-    const p = lies($(`p${s}`).value);
-    if (!p) return melde("Diese Eingabe verstehe ich nicht. Beispiele: 50.2320, 8.4580 oder JO40FF.", true);
+    const p = suche($(`p${s}`).value);
+    if (!p) return melde("Das finde ich nicht. Beispiele: 50.2320, 8.4580, JO40FF oder der Name eines Punkts.", true);
+    if (p.ort !== undefined) return nimmHamnet(s, p, true);
+    if (p.punkt) return nimmPunkt(s, p, true);
     setze(s, p, true);
   });
 }
@@ -77,6 +87,14 @@ const stelle = new maplibregl.Marker({ element: stelleEl });
 
 const geladen = new Promise((ok) => karte.once("load", ok));
 geladen.then(() => {
+  karte.addSource("hamnet-strecken", { type: "geojson", data: sammlung([]) });
+  karte.addSource("hamnet-punkte", { type: "geojson", data: sammlung([]), attribution: "Standorte: HamnetDB, CC BY-NC-SA 3.0" });
+  karte.addLayer({ id: "hamnet-strecken", type: "line", source: "hamnet-strecken", paint: { "line-color": "#0f766e", "line-width": 1.5 } });
+  karte.addLayer({ id: "hamnet-punkte", type: "circle", source: "hamnet-punkte",
+    paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 2.5, 11, 5], "circle-color": "#0f766e", "circle-stroke-color": "#fff", "circle-stroke-width": 1 } });
+  karte.addLayer({ id: "hamnet-namen", type: "symbol", source: "hamnet-punkte", minzoom: 9,
+    layout: { "text-field": ["get", "id"], "text-font": ["Noto Sans Regular"], "text-size": 12, "text-anchor": "top", "text-offset": [0, 0.6] },
+    paint: { "text-color": "#0f5f59", "text-halo-color": "#fff", "text-halo-width": 1.5 } });
   karte.addSource("netz-strecken", { type: "geojson", data: sammlung([]) });
   karte.addSource("netz-punkte", { type: "geojson", data: sammlung([]) });
   karte.addSource("strecke", { type: "geojson", data: sammlung([]) });
@@ -92,11 +110,12 @@ geladen.then(() => {
   karte.addLayer({ id: "netz-namen", type: "symbol", source: "netz-punkte",
     layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Medium"], "text-size": 13, "text-anchor": "top", "text-offset": [0, 0.8] },
     paint: { "text-color": "#1e3a8a", "text-halo-color": "#fff", "text-halo-width": 2 } });
-  for (const l of ["netz-punkte", "netz-aktiv", "netz-geplant"]) {
+  for (const l of ["netz-punkte", "netz-aktiv", "netz-geplant", "hamnet-punkte", "hamnet-strecken"]) {
     karte.on("mouseenter", l, () => { karte.getCanvas().style.cursor = "pointer"; });
     karte.on("mouseleave", l, () => { karte.getCanvas().style.cursor = "crosshair"; });
   }
   malNetz();
+  malHamnet();
 });
 karte.on("click", (e) => {
   const treffer = (layers, r) => karte.getLayer(layers[0]) && karte.queryRenderedFeatures([[e.point.x - r, e.point.y - r], [e.point.x + r, e.point.y + r]], { layers })[0];
@@ -104,10 +123,16 @@ karte.on("click", (e) => {
   const t = treffer(["netz-punkte"], 6);
   const p = t && netz.punkte.find((x) => x.id === t.properties.id);
   if (p) return frei ? nimmPunkt(frei, p) : bearbeitePunkt(p);
+  const hp = frei && treffer(["hamnet-punkte"], 5);
+  const o = hp && hamnet.punkte.find((x) => x.id === hp.properties.id);
+  if (o) return nimmHamnet(frei, o);
   // Während der Suche nach Standort B setzt ein Klick auf eine Linie den Punkt.
   const l = frei !== "b" && treffer(["netz-aktiv", "netz-geplant"], 4);
   const s = l && netz.strecken.find((x) => x.id === l.properties.id);
   if (s) return zeigeStrecke(s);
+  const hl = frei !== "b" && treffer(["hamnet-strecken"], 3);
+  const hs = hl && hamnet.strecken.find((x) => x.id === hl.properties.id);
+  if (hs) return zeigeHamnet(hs);
   if (frei) setze(frei, e.lngLat);
 });
 
@@ -118,10 +143,13 @@ function anleitung() {
   else if (!stand.karte) melde("Die Kartendatei fehlt. Siehe LIESMICH, Schritt „Daten laden“.", true);
   else if (!ort.a) melde("Klicke auf die Karte, um Standort A zu setzen.");
   else if (!ort.b) melde("Klicke jetzt auf Standort B.");
-  else melde("Ziehe A oder B, um die Strecke zu ändern.");
+  else {
+    const o = ["a", "b"].filter((s) => ort[s].ohneHoehe).map((s) => ort[s].name);
+    melde(o.length ? `Die HamnetDB nennt keine Antennenhöhe für ${o.join(" und ")}. Bitte prüfe den Wert.` : "Ziehe A oder B, um die Strecke zu ändern.");
+  }
 }
 function setze(s, p, zeigen = false) {
-  ort[s] = { lat: p.lat, lng: p.lng, punkt: p.punkt ?? netz.punkte.find((q) => text(q) === text(p))?.id ?? null };
+  ort[s] = { lat: p.lat, lng: p.lng, name: p.punkt ? null : p.ort !== undefined ? p.id : null, ohneHoehe: p.ort !== undefined && p.h == null, punkt: p.punkt ?? netz.punkte.find((q) => text(q) === text(p))?.id ?? null };
   $(`w${s}`).value = ort[s].punkt ?? "";
   marken[s].setLngLat(p).addTo(karte);
   $(`p${s}`).value = text(ort[s]);
@@ -293,6 +321,37 @@ function zeigeStrecke(s) {
   setze("b", { ...punktMit(s.b), punkt: s.b }, true);
 }
 
+/* ---------- HamnetDB ---------- */
+const hamnetMit = (id) => hamnet.punkte.find((p) => p.id === id);
+async function holeHamnet() {
+  try { hamnet = await fetch("api/hamnet").then((r) => r.json()); } catch { return; }
+  if (!hamnet.punkte.length) return;
+  $("hamnet").hidden = false;
+  $("hamnet-an").checked = localStorage.getItem("hamnet") !== "aus";
+  $("hamnet-info").textContent = `${zahl(hamnet.punkte.length)} Standorte, ${zahl(hamnet.strecken.length)} Strecken, Stand ${hamnet.stand.split("-").reverse().join(".")}. Daten: HamnetDB, CC BY-NC-SA 3.0`;
+  malHamnet();
+}
+function malHamnet() {
+  if (!karte.getSource("hamnet-punkte")) return;
+  const an = $("hamnet-an").checked;
+  karte.getSource("hamnet-punkte").setData(sammlung(an ? hamnet.punkte.map((p) => ({ type: "Feature", properties: { id: p.id }, geometry: { type: "Point", coordinates: [p.lng, p.lat] } })) : []));
+  karte.getSource("hamnet-strecken").setData(sammlung(an ? hamnet.strecken.map((s) => {
+    const a = hamnetMit(s.a), b = hamnetMit(s.b), w = winkel(a, b);
+    return linie(Array.from({ length: 9 }, (_, i) => zwischen(i / 8, a, b, w)), { id: s.id });
+  }) : []));
+}
+function nimmHamnet(s, p, zeigen = false) {
+  $(`h${s}`).value = p.h ?? 10;
+  setze(s, p, zeigen);
+}
+function zeigeHamnet(s) {
+  if (s.mhz) { $("mhz").value = s.mhz; bandAnzeigen(); }
+  ort.b = null;
+  nimmHamnet("a", hamnetMit(s.a));
+  nimmHamnet("b", hamnetMit(s.b), true);
+}
+$("hamnet-an").addEventListener("change", () => { localStorage.setItem("hamnet", $("hamnet-an").checked ? "an" : "aus"); malHamnet(); });
+
 /* ---------- Eingabemaske ---------- */
 let maske = null;
 function oeffne(titel, felder, sichern, loeschen) {
@@ -349,7 +408,7 @@ function bearbeitePunkt(p) {
   const vorlage = p ?? { name: "", h: wert(ort.a && !ort.b ? "ha" : "hb") ?? 10, notiz: "" };
   // Ein neuer Punkt übernimmt einen gesetzten Standort, der noch kein fester Punkt ist.
   const frei = p ? null : ["a", "b"].find((s) => ort[s] && !ort[s].punkt);
-  if (frei) vorlage.h = wert(`h${frei}`) ?? 10;
+  if (frei) { vorlage.h = wert(`h${frei}`) ?? 10; vorlage.name = ort[frei].name ?? ""; }
   const zahlStrecken = p ? netz.strecken.filter((s) => s.a === p.id || s.b === p.id).length : 0;
   oeffne(p ? "Punkt ändern" : "Punkt hinzufügen", [
     ["name", "Name", { required: true, maxLength: 40, value: vorlage.name }],
@@ -371,7 +430,7 @@ function bearbeiteStrecke(s) {
     const Q = q.toUpperCase();
     if (!s && ort[q] && !ort[q].punkt) { // Standort ist noch kein fester Punkt: gleich mit anlegen
       offen.push(q);
-      felder.push([`n${q}`, `Name für Standort ${Q} (wird als Punkt gespeichert)`, { required: true, maxLength: 40 }]);
+      felder.push([`n${q}`, `Name für Standort ${Q} (wird als Punkt gespeichert)`, { required: true, maxLength: 40, value: ort[q].name ?? "" }]);
     } else felder.push([q, `Punkt ${Q}`, { art: "select", required: true, auswahl: [["", "Bitte wählen"], ...auswahl], value: s?.[q] ?? ort[q]?.punkt ?? "" }]);
     felder.push([`h${q}`, `Antenne ${Q} über Oberfläche (m)`, hoeheFeld(s?.[`h${q}`] ?? wert(`h${q}`) ?? 10)]);
   }
@@ -466,7 +525,7 @@ $("neu").onclick = () => {
 let breite = 0;
 new ResizeObserver(() => { const b = $("schnitt").clientWidth; if (rechnung && b && b !== breite) { breite = b; malSchnitt(); } }).observe($("schnitt"));
 
-await holeNetz();
+await Promise.all([holeNetz(), holeHamnet()]);
 // Änderungen anderer Benutzer übernehmen, aber nie während einer Eingabe.
 setInterval(() => { if (!document.hidden && !$("dialog").open) holeNetz(); }, 30000);
 

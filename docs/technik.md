@@ -45,6 +45,12 @@ Die Zahlen sind Beispiele, die Liste ist gekürzt. Bei einem Fehler enthält die
 
 Gespeichert wird in `/netz/netz.json` im Volume `aredn-karte-netz`. Ein Docker-Volume statt eines Ordners umgeht die Dateirechte der Synology.
 
+## HamnetDB
+
+`app/hamnetdb.py` liest die Tabellen `site`, `subnet`, `host` und `edge` aus dem CSV-Export der HamnetDB und schreibt `daten/hamnetdb.json`. Übernommen werden nur Standorte innerhalb von `REGION`. Kommentare und Betreuer werden nicht übernommen, private Standorte ohne Hamnet nur, wenn dort eine Funkstrecke endet.
+
+Eine Funkstrecke entsteht wie auf der Karte der HamnetDB: wenn in einem Backbone-Netz genau zwei Router vom Typ `Routing-Radio` oder `Routing-ISM` stehen, oder wenn die Strecke von Hand als Funk eingetragen ist. Tunnel und Kabel fehlen. `HAMNETDB_URL` in `.env` stellt eine andere Adresse ein, etwa einen Spiegel. `GET /api/hamnet` liefert die Daten.
+
 ## Strecke in der Adresse
 
 Die Weboberfläche liest die Strecke aus dem Teil hinter `#`:

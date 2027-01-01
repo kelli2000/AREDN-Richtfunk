@@ -1,5 +1,10 @@
 # Änderungen
 
+## Version 4 (01.01.2027)
+
+- Standorte und Funkstrecken aus der HamnetDB als eigene, abschaltbare Ebene. Geladen werden sie mit `docker compose run --rm daten python hamnetdb.py`.
+- Die Standortfelder nehmen auch Rufzeichen aus der HamnetDB und Namen fester Punkte an.
+
 ## Version 3 (01.01.2027)
 
 - Feste Punkte mit Name, Lage, Antennenhöhe und Notiz eintragen, ändern und löschen.

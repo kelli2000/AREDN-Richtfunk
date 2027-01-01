@@ -23,6 +23,17 @@ Zum Ändern ziehst du A oder B an eine andere Stelle. **Tauschen** vertauscht be
 
 Alle Benutzer sehen denselben Stand. Änderungen anderer erscheinen nach höchstens 30 Sekunden.
 
+### HamnetDB
+
+Sind die Daten geladen, zeigt die Karte die Standorte und Funkstrecken der HamnetDB in Türkis. Der Haken bei „HamnetDB“ blendet sie aus.
+
+- Ein Klick auf einen Standort setzt ihn als A oder B. Du kannst auch das Rufzeichen in das Feld eingeben.
+- Ein Klick auf eine Strecke zeigt ihren Geländeschnitt.
+- Nennt die HamnetDB keine Antennenhöhe, rechnet die Karte mit 10 m und weist darauf hin.
+- HamnetDB-Einträge lassen sich hier nicht ändern. **Als Linkstrecke speichern** legt eine eigene Kopie an.
+
+Ein neuer Abruf ersetzt nur die HamnetDB-Ebene. Deine festen Punkte und Linkstrecken bleiben, wie sie sind.
+
 ### Sicherung
 
 Punkte und Strecken liegen im Docker-Volume `aredn-karte-netz`, nicht im Ordner `daten`. `docker compose down -v` löscht sie. So sicherst du sie in den aktuellen Ordner und spielst sie zurück:
