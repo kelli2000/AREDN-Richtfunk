@@ -6,7 +6,7 @@ Die Karte läuft als Docker-Container und braucht im Betrieb **kein Internet**. 
 
 ![Karte mit der Strecke Großer Feldberg – Frankfurt und dem Geländeschnitt darunter](docs/bilder/bildschirmfoto.png)
 
-> **Stand:** Version 3, siehe [Änderungen](CHANGELOG.md). Version 2 läuft auf einer Synology, Version 3 ist dort noch nicht bestätigt. Ebenfalls nicht bestätigt sind der vollständige Download für Deutschland und der Raspberry Pi.
+> **Stand:** Version 3, siehe [Änderungen](CHANGELOG.md). Sie läuft auf einer Synology. Noch nicht bestätigt sind der vollständige Download für Deutschland und der Raspberry Pi.
 
 ## Inhalt
 
