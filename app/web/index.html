@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Richtfunk-Karte</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="karte"></div>
+<form id="bedienung" autocomplete="off">
+  <h1>Richtfunk-Karte</h1>
+  <p id="hinweis" role="status"></p>
+  <fieldset>
+    <legend><span class="punkt a">A</span> Standort A</legend>
+    <label>Koordinaten oder Locator <input id="pa" placeholder="50.2320, 8.4580 oder JO40FF"></label>
+    <label>Antenne über Oberfläche (m) <input id="ha" type="number" min="0" max="500" step="1" value="10"></label>
+  </fieldset>
+  <fieldset>
+    <legend><span class="punkt b">B</span> Standort B</legend>
+    <label>Koordinaten oder Locator <input id="pb" placeholder="50.1109, 8.6821 oder JO40IC"></label>
+    <label>Antenne über Oberfläche (m) <input id="hb" type="number" min="0" max="500" step="1" value="10"></label>
+  </fieldset>
+  <div class="zeile">
+    <label>Band <select id="band">
+      <option value="2400">2,4 GHz</option><option value="3450">3,4 GHz</option>
+      <option value="5800" selected>5,8 GHz</option><option value="">andere</option></select></label>
+    <label>MHz <input id="mhz" type="number" min="30" max="100000" step="any" value="5800"></label>
+    <label title="Effektiver Erdradius. 1,33 ist der übliche Wert für normale Ausbreitung.">k-Faktor <input id="k" type="number" min="0.5" max="10" step="any" value="1.33"></label>
+  </div>
+  <div class="zeile"><button type="button" id="tausch">Tauschen</button><button type="button" id="neu">Neue Strecke</button></div>
+</form>
+<section id="ergebnis" hidden>
+  <div id="kopf"><strong id="urteil"></strong><span id="rat"></span></div>
+  <dl id="werte"></dl>
+  <div id="schnitt"></div>
+  <p id="lesen"></p>
+</section>
+<script src="vendor/pmtiles.js"></script>
+<script src="vendor/basemaps.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

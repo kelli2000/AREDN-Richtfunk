@@ -1,0 +1,1 @@
+Hier legt der Befehl 'docker compose run --rm daten' die Karte und die Höhendaten ab.

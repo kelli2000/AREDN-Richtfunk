@@ -1,0 +1,1 @@
+maplibre-gl 6.23.1, pmtiles 4.5.0, @protomaps/basemaps 5.7.2, basemaps-assets 028c18f

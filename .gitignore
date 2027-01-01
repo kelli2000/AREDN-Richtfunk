@@ -1,0 +1,8 @@
+# Geladene Karten und Höhendaten (bis 10 GB)
+/daten/*
+!/daten/HINWEIS.txt
+
+# Eigene Einstellungen
+/.env
+
+__pycache__/
