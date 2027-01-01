@@ -2,7 +2,7 @@
 
 [Zurück zur Übersicht](../README.md)
 
-> Version 3 läuft auf einer Synology (Stand 01.01.2027). Version 4 ist dort noch nicht bestätigt.
+> Version 3 läuft auf einer Synology (Stand 01.01.2027). Mit Version 4 hat der Abruf aus der HamnetDB funktioniert, der Betrieb der Karte ist noch nicht bestätigt.
 
 Du brauchst den Container Manager (früher „Docker“) und einen SSH-Zugang mit Administratorrechten.
 
