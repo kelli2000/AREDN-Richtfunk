@@ -1,5 +1,12 @@
 # Änderungen
 
+## Version 3 (01.01.2027)
+
+- Feste Punkte mit Name, Lage, Antennenhöhe und Notiz eintragen, ändern und löschen.
+- Linkstrecken zwischen festen Punkten speichern, mit Status „geplant“ oder „in Betrieb“.
+- Punkte und Strecken liegen auf dem Server und sind für alle sichtbar, die die Karte öffnen.
+- Neue Einstellung `PASSWORT`: Ändern nur mit Passwort, Ansehen bleibt frei.
+
 ## Version 2 (01.01.2027)
 
 - Der Ordner `daten` ist im Paket enthalten. Docker auf der Synology legt ihn nicht selbst an und meldete deshalb „Bind mount failed“.

@@ -1,7 +1,7 @@
 services:
   karte:
     build: .
-    image: aredn-karte:2
+    image: aredn-karte:3
     container_name: aredn-karte
     user: "10001:10001"
     read_only: true
@@ -9,12 +9,15 @@ services:
       - "${PORT:-8080}:8080"
     volumes:
       - ./daten:/daten:ro
+      - netz:/netz                             # feste Punkte und Linkstrecken
+    environment:
+      PASSWORT: ${PASSWORT:-}                  # leer: jeder darf Punkte und Strecken ändern
     restart: unless-stopped
 
   # Einmalig mit Internet: docker compose run --rm daten
   daten:
     build: .
-    image: aredn-karte:2
+    image: aredn-karte:3
     profiles: [daten]
     command: python daten.py
     environment:
@@ -23,3 +26,7 @@ services:
       KARTE_NEU: ${KARTE_NEU:-0}
     volumes:
       - ./daten:/daten
+
+volumes:
+  netz:
+    name: aredn-karte-netz

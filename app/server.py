@@ -1,15 +1,21 @@
-"""AREDN-Karte: liefert Karte, Höhenprofil und Weboberfläche. Braucht kein Internet."""
+"""AREDN-Karte: liefert Karte, Höhenprofil, feste Punkte und Weboberfläche. Braucht kein Internet."""
+import json
 import math
 import os
+import secrets
+import sys
 from pathlib import Path
+from urllib.parse import unquote
 
 import numpy as np
 from starlette.applications import Starlette
+from starlette.concurrency import run_in_threadpool
 from starlette.middleware.gzip import GZipMiddleware
 from starlette.responses import FileResponse, JSONResponse, Response
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
+import netz
 from geotiff import GeoTiff
 
 DATEN = Path(os.environ.get("DATEN", "/daten"))
@@ -102,6 +108,50 @@ def status(request):
     return JSONResponse({"karte": KARTE.is_file(), "hoehenkacheln": len(list(HOEHEN.glob("*.tif")))})
 
 
+MAX_BYTES = 10_000
+
+
+async def netz_aendern(request):
+    """Anlegen (POST), Ändern (PUT) und Löschen (DELETE) von Punkten und Strecken."""
+    # Die eigene Kopfzeile verhindert auch, dass fremde Webseiten im Browser Änderungen auslösen.
+    passwort = request.headers.get("x-passwort")
+    if passwort is None:
+        return fehler("Die Anfrage ist ungültig.", 400)
+    if netz.PASSWORT and not secrets.compare_digest(unquote(passwort).encode(), netz.PASSWORT.encode()):
+        return fehler("Das Passwort ist falsch oder fehlt.", 401)
+    art, id_ = request.path_params["art"], request.path_params.get("id")
+    if art not in netz.PRUEFER:
+        return fehler("Nicht gefunden.", 404)
+    try:
+        if request.method == "DELETE":
+            await run_in_threadpool(netz.loeschen, art, id_)
+            return JSONResponse({})
+        roh = b""
+        async for teil in request.stream():
+            roh += teil
+            if len(roh) > MAX_BYTES:
+                return fehler("Die Eingabe ist zu groß.", 413)
+        try:
+            daten = json.loads(roh)
+        except ValueError:
+            return fehler("Die Eingabe ist ungültig.", 400)
+        return JSONResponse(await run_in_threadpool(netz.speichern, art, daten, id_))
+    except netz.Ungueltig as e:
+        return fehler(str(e), e.code)
+    except (OSError, ValueError) as e:
+        print(f"Speicherfehler: {e!r}", file=sys.stderr, flush=True)
+        return fehler("Speichern ist fehlgeschlagen. Näheres zeigt docker compose logs karte.", 500)
+
+
+def netz_lesen(request):
+    try:
+        inhalt = netz.lesen()
+    except (OSError, ValueError) as e:
+        print(f"Speicherfehler: {e!r}", file=sys.stderr, flush=True)
+        return fehler("Die gespeicherten Punkte sind nicht lesbar. Näheres zeigt docker compose logs karte.", 500)
+    return JSONResponse({**inhalt, "passwort": bool(netz.PASSWORT)}, headers={"Cache-Control": "no-store"})
+
+
 def karte(request):
     # FileResponse beantwortet Range-Anfragen: Der Browser lädt nur den sichtbaren Ausschnitt.
     if not KARTE.is_file():
@@ -121,6 +171,9 @@ def schrift(request):
 app = Starlette(routes=[
     Route("/api/status", status),
     Route("/api/profil", profil),
+    Route("/api/netz", netz_lesen),
+    Route("/api/netz/{art}", netz_aendern, methods=["POST"]),
+    Route("/api/netz/{art}/{id}", netz_aendern, methods=["PUT", "DELETE"]),
     Route("/karte.pmtiles", karte, methods=["GET", "HEAD"]),
     Route("/fonts/{name}/{bereich}", schrift),
     Mount("/", GZipMiddleware(StaticFiles(directory=WEB, html=True), minimum_size=1000)),

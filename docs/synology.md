@@ -2,7 +2,7 @@
 
 [Zurück zur Übersicht](../README.md)
 
-> Diese Anleitung ist für Version 2 auf einer Synology noch nicht bestätigt.
+> Mit Version 2 auf einer Synology bestätigt, mit Version 3 noch nicht.
 
 Du brauchst den Container Manager (früher „Docker“) und einen SSH-Zugang mit Administratorrechten.
 

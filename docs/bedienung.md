@@ -11,6 +11,27 @@
 
 Zum Ändern ziehst du A oder B an eine andere Stelle. **Tauschen** vertauscht beide Standorte, **Neue Strecke** beginnt von vorn. Die Adresse im Browser enthält alle Eingaben, du kannst sie also als Lesezeichen speichern oder weitergeben.
 
+## Feste Punkte und Linkstrecken
+
+**Punkt eintragen:** Klicke links bei „Feste Punkte“ auf **Hinzufügen** und gib Name, Lage und Antennenhöhe ein. Hast du schon einen Standort auf der Karte gesetzt, ist seine Lage vorausgefüllt.
+
+**Strecke eintragen:** Setze A und B und klicke unter der Karte auf **Als Linkstrecke speichern**. Ist ein Standort noch kein fester Punkt, gibst du ihm dabei einen Namen und er wird mitgespeichert.
+
+**Benutzen:** Ein Klick auf einen festen Punkt in der Karte setzt ihn als A oder B. Sind beide schon gesetzt, öffnet der Klick den Punkt zum Ändern. Ein Klick auf eine Linkstrecke, in der Karte oder in der Liste, zeigt ihren Geländeschnitt. Strecken in Betrieb sind durchgezogen, geplante gestrichelt.
+
+**Ändern und löschen:** über **Ändern** in der Liste. Löschst du einen Punkt, verschwinden auch seine Strecken. Verschiebst du A oder B auf der Karte, bleibt der gespeicherte Punkt, wo er ist. Jede Strecke hat eigene Antennenhöhen: Änderst du die Höhe am Punkt, bleiben vorhandene Strecken gleich.
+
+Alle Benutzer sehen denselben Stand. Änderungen anderer erscheinen nach höchstens 30 Sekunden.
+
+### Sicherung
+
+Punkte und Strecken liegen im Docker-Volume `aredn-karte-netz`, nicht im Ordner `daten`. `docker compose down -v` löscht sie. So sicherst du sie in den aktuellen Ordner und spielst sie zurück:
+
+```sh
+docker compose cp karte:/netz/netz.json netz-sicherung.json
+docker compose run --rm -T --no-deps --entrypoint sh karte -c 'cat > /netz/netz.json' < netz-sicherung.json
+```
+
 ## Was das Ergebnis bedeutet
 
 | Ergebnis | Farbe der Strecke | Bedeutung |

@@ -41,6 +41,10 @@ Als frei gilt die Strecke, wenn überall mindestens 60 % des Fresnelradius frei 
 
 Die Zahlen sind Beispiele, die Liste ist gekürzt. Bei einem Fehler enthält die Antwort `{"fehler": "…"}`.
 
+`GET /api/netz` liefert alle festen Punkte und Linkstrecken. Zum Ändern gibt es `POST /api/netz/punkte`, `PUT` und `DELETE /api/netz/punkte/<id>`, für Strecken ebenso mit `strecken`. Jede Änderung braucht die Kopfzeile `X-Passwort` mit dem Passwort in URL-Kodierung, ohne Passwort leer.
+
+Gespeichert wird in `/netz/netz.json` im Volume `aredn-karte-netz`. Ein Docker-Volume statt eines Ordners umgeht die Dateirechte der Synology.
+
 ## Strecke in der Adresse
 
 Die Weboberfläche liest die Strecke aus dem Teil hinter `#`:

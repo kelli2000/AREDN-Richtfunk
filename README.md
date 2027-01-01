@@ -6,7 +6,7 @@ Die Karte läuft als Docker-Container und braucht im Betrieb **kein Internet**. 
 
 ![Karte mit der Strecke Großer Feldberg – Frankfurt und dem Geländeschnitt darunter](docs/bilder/bildschirmfoto.png)
 
-> **Stand:** Version 2, siehe [Änderungen](CHANGELOG.md). Getestet mit echten Daten für Taunus und Frankfurt. Noch nicht bestätigt sind der Betrieb auf einer Synology, der vollständige Download für Deutschland und der Raspberry Pi.
+> **Stand:** Version 3, siehe [Änderungen](CHANGELOG.md). Version 2 läuft auf einer Synology. Version 3 ist dort noch nicht bestätigt, ebenso wenig der Raspberry Pi.
 
 ## Inhalt
 
@@ -34,6 +34,7 @@ Ausführliche Anleitungen:
 - **Bewertung:** frei, eingeengt oder keine Sichtverbindung, dazu die engste Stelle und wie viel höher die Antennen stehen müssten.
 - **Werte für den Aufbau:** Entfernung, Richtung und Neigung beider Antennen, Freiraumdämpfung und Locator.
 - **Funkband:** 2,4 GHz, 3,4 GHz, 5,8 GHz oder eine eigene Frequenz. Der k-Faktor ist einstellbar.
+- **Feste Punkte und Linkstrecken:** Standorte und Strecken eintragen, ändern und löschen. Sie bleiben gespeichert und erscheinen bei allen auf der Karte.
 - **Strecke teilen:** Die Adresse im Browser enthält die ganze Strecke. Kopiere sie, um sie weiterzugeben oder zu speichern.
 
 ## Voraussetzungen
@@ -62,7 +63,7 @@ Die Karte läuft dann unter `http://<Adresse des Rechners>:8080`.
 
 Brauchst du nur eine Region, lege vor dem zweiten Befehl die [Einstellungen](#einstellungen) fest. Bricht das Laden ab, starte den Befehl noch einmal. Fertige Höhendaten bleiben erhalten, die Kartendatei beginnt von vorn.
 
-Die Webseite hat keine Anmeldung. Jeder, der den Rechner im Netz erreicht, kann sie benutzen. Gib den Port deshalb nicht ins Internet frei.
+Jeder, der den Rechner im Netz erreicht, kann die Karte ansehen. Ohne `PASSWORT` kann er auch Punkte und Strecken ändern. Das Passwort wird unverschlüsselt übertragen, nimm also keines, das du woanders benutzt. Gib den Port deshalb nicht ins Internet frei.
 
 ## Einstellungen
 
@@ -72,6 +73,7 @@ Kopiere `.env.beispiel` nach `.env` und ändere die Werte:
 |---|---|---|
 | `PORT` | `8080` | Port der Webseite |
 | `REGION` | `5.8,47.2,15.1,55.1` | Ausschnitt als West,Süd,Ost,Nord in Grad |
+| `PASSWORT` | leer | Passwort zum Ändern von Punkten und Strecken. Leer heißt: jeder darf ändern |
 | `KARTE_ZOOM` | `15` | Detailstufe. `14` halbiert die Karte für Deutschland auf etwa 3,5 GB |
 
 Für Bayern lautet die Zeile `REGION=8.9,47.2,13.9,50.6`. Der Ausschnitt ist ein Rechteck und enthält deshalb auch Teile der Nachbarländer.
@@ -86,7 +88,7 @@ Derselbe Befehl holt auch eine aktuellere Karte. Vorhandene Höhendaten werden d
 
 ## Aktualisieren
 
-1. Lade das Repository neu herunter und entpacke es über den alten Ordner. Der Ordner `daten` und die Datei `.env` bleiben erhalten.
+1. Lade das Repository neu herunter und entpacke es über den alten Ordner. Der Ordner `daten`, die Datei `.env` und die eingetragenen Punkte bleiben erhalten.
 2. Führe die drei Befehle aus dem [Schnellstart](#schnellstart) noch einmal aus. Vorhandene Daten werden nicht neu geladen.
 
 ## Grenzen
@@ -104,6 +106,7 @@ AREDN-Richtfunk/
 ├─ .env.beispiel        Vorlage für eigene Einstellungen
 ├─ app/
 │  ├─ server.py         Webserver und Höhenprofil
+│  ├─ netz.py           speichert feste Punkte und Linkstrecken
 │  ├─ geotiff.py        liest die Höhendaten
 │  ├─ daten.py          lädt Karte und Höhendaten
 │  └─ web/              Weboberfläche samt Kartenbibliotheken und Schriften

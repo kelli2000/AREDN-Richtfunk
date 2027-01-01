@@ -15,11 +15,13 @@
   <p id="hinweis" role="status"></p>
   <fieldset>
     <legend><span class="punkt a">A</span> Standort A</legend>
+    <label>Fester Punkt <select id="wa" class="wahl"></select></label>
     <label>Koordinaten oder Locator <input id="pa" placeholder="50.2320, 8.4580 oder JO40FF"></label>
     <label>Antenne über Oberfläche (m) <input id="ha" type="number" min="0" max="500" step="1" value="10"></label>
   </fieldset>
   <fieldset>
     <legend><span class="punkt b">B</span> Standort B</legend>
+    <label>Fester Punkt <select id="wb" class="wahl"></select></label>
     <label>Koordinaten oder Locator <input id="pb" placeholder="50.1109, 8.6821 oder JO40IC"></label>
     <label>Antenne über Oberfläche (m) <input id="hb" type="number" min="0" max="500" step="1" value="10"></label>
   </fieldset>
@@ -31,9 +33,23 @@
     <label title="Effektiver Erdradius. 1,33 ist der übliche Wert für normale Ausbreitung.">k-Faktor <input id="k" type="number" min="0.5" max="10" step="any" value="1.33"></label>
   </div>
   <div class="zeile"><button type="button" id="tausch">Tauschen</button><button type="button" id="neu">Neue Strecke</button></div>
+  <section aria-labelledby="t-punkte">
+    <div class="titel"><h2 id="t-punkte">Feste Punkte</h2><button type="button" id="punkt-neu">Hinzufügen</button></div>
+    <ul id="punkte" class="liste"></ul>
+  </section>
+  <section aria-labelledby="t-strecken">
+    <div class="titel"><h2 id="t-strecken">Linkstrecken</h2><button type="button" id="strecke-neu">Hinzufügen</button></div>
+    <ul id="strecken" class="liste"></ul>
+  </section>
 </form>
+<dialog id="dialog"><form id="maske" autocomplete="off">
+  <h2 id="m-titel"></h2>
+  <div id="m-felder"></div>
+  <p id="m-fehler" role="alert"></p>
+  <div class="zeile"><button type="button" id="m-weg" class="gefahr">Löschen</button><button type="button" id="m-zu">Abbrechen</button><button id="m-ok" class="haupt">Speichern</button></div>
+</form></dialog>
 <section id="ergebnis" hidden>
-  <div id="kopf"><strong id="urteil"></strong><span id="rat"></span></div>
+  <div id="kopf"><strong id="urteil"></strong><span id="rat"></span><button type="button" id="merken">Als Linkstrecke speichern</button></div>
   <dl id="werte"></dl>
   <div id="schnitt"></div>
   <p id="lesen"></p>

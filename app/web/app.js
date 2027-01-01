@@ -3,10 +3,14 @@ import * as maplibregl from "./vendor/maplibre-gl.mjs";
 const $ = (id) => document.getElementById(id);
 const ERDRADIUS = 6371008.8;
 const zahl = (x, n = 0) => x.toLocaleString("de-DE", { minimumFractionDigits: n, maximumFractionDigits: n });
-const ort = { a: null, b: null };
+const ort = { a: null, b: null };   // mit .punkt = id, wenn ein fester Punkt gewählt ist
+const linie = (c, eigenschaften) => ({ type: "Feature", properties: eigenschaften, geometry: { type: "LineString", coordinates: c } });
+const sammlung = (features) => ({ type: "FeatureCollection", features });
 let profil = null;      // { d, h[] } vom Server
 let rechnung = null;    // Ergebnis der Auswertung
 let anfrage = 0;
+let netz = { punkte: [], strecken: [], passwort: false };
+let passwort = sessionStorage.getItem("passwort") ?? "";
 let passen = false;      // Strecke nach dem Laden ins Bild rücken
 
 /* ---------- Koordinaten ---------- */
@@ -73,13 +77,38 @@ const stelle = new maplibregl.Marker({ element: stelleEl });
 
 const geladen = new Promise((ok) => karte.once("load", ok));
 geladen.then(() => {
-  karte.addSource("strecke", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+  karte.addSource("netz-strecken", { type: "geojson", data: sammlung([]) });
+  karte.addSource("netz-punkte", { type: "geojson", data: sammlung([]) });
+  karte.addSource("strecke", { type: "geojson", data: sammlung([]) });
+  const netzLinie = (id, status, mehr) => karte.addLayer({ id, type: "line", source: "netz-strecken",
+    filter: ["==", ["get", "status"], status], paint: { "line-color": "#1e3a8a", "line-width": 3, ...mehr } });
+  netzLinie("netz-aktiv", "aktiv", {});
+  netzLinie("netz-geplant", "geplant", { "line-dasharray": [2, 1.5] });
   karte.addLayer({ id: "rand", type: "line", source: "strecke", paint: { "line-color": "#fff", "line-width": 7 } });
   karte.addLayer({ id: "strecke", type: "line", source: "strecke", paint: { "line-width": 4,
     "line-color": ["match", ["get", "s"], 0, "#17803d", 1, "#d97706", 2, "#d92d20", "#4a5564"] } });
+  karte.addLayer({ id: "netz-punkte", type: "circle", source: "netz-punkte",
+    paint: { "circle-radius": 7, "circle-color": "#1e3a8a", "circle-stroke-color": "#fff", "circle-stroke-width": 2 } });
+  karte.addLayer({ id: "netz-namen", type: "symbol", source: "netz-punkte",
+    layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Medium"], "text-size": 13, "text-anchor": "top", "text-offset": [0, 0.8] },
+    paint: { "text-color": "#1e3a8a", "text-halo-color": "#fff", "text-halo-width": 2 } });
+  for (const l of ["netz-punkte", "netz-aktiv", "netz-geplant"]) {
+    karte.on("mouseenter", l, () => { karte.getCanvas().style.cursor = "pointer"; });
+    karte.on("mouseleave", l, () => { karte.getCanvas().style.cursor = "crosshair"; });
+  }
+  malNetz();
 });
 karte.on("click", (e) => {
-  if (!ort.a) setze("a", e.lngLat); else if (!ort.b) setze("b", e.lngLat);
+  const treffer = (layers, r) => karte.getLayer(layers[0]) && karte.queryRenderedFeatures([[e.point.x - r, e.point.y - r], [e.point.x + r, e.point.y + r]], { layers })[0];
+  const frei = !ort.a ? "a" : !ort.b ? "b" : null;
+  const t = treffer(["netz-punkte"], 6);
+  const p = t && netz.punkte.find((x) => x.id === t.properties.id);
+  if (p) return frei ? nimmPunkt(frei, p) : bearbeitePunkt(p);
+  // Während der Suche nach Standort B setzt ein Klick auf eine Linie den Punkt.
+  const l = frei !== "b" && treffer(["netz-aktiv", "netz-geplant"], 4);
+  const s = l && netz.strecken.find((x) => x.id === l.properties.id);
+  if (s) return zeigeStrecke(s);
+  if (frei) setze(frei, e.lngLat);
 });
 
 /* ---------- Ablauf ---------- */
@@ -92,7 +121,8 @@ function anleitung() {
   else melde("Ziehe A oder B, um die Strecke zu ändern.");
 }
 function setze(s, p, zeigen = false) {
-  ort[s] = { lat: p.lat, lng: p.lng };
+  ort[s] = { lat: p.lat, lng: p.lng, punkt: p.punkt ?? netz.punkte.find((q) => text(q) === text(p))?.id ?? null };
+  $(`w${s}`).value = ort[s].punkt ?? "";
   marken[s].setLngLat(p).addTo(karte);
   $(`p${s}`).value = text(ort[s]);
   anleitung();
@@ -153,9 +183,14 @@ function azimut(a, b) {
   const x = Math.cos(a.lat * r) * Math.sin(b.lat * r) - Math.sin(a.lat * r) * Math.cos(b.lat * r) * Math.cos(dl);
   return (Math.atan2(y, x) / r + 360) % 360;
 }
-function zwischen(t) { // Großkreis, passend zum Server
+const winkel = (p, q) => {
+  const r = Math.PI / 180, h = Math.sin((q.lat - p.lat) * r / 2) ** 2 + Math.cos(p.lat * r) * Math.cos(q.lat * r) * Math.sin((q.lng - p.lng) * r / 2) ** 2;
+  return 2 * Math.asin(Math.sqrt(h));
+};
+function zwischen(t, von = ort.a, nach = ort.b, w = profil.d / ERDRADIUS) { // Großkreis, passend zum Server
+  if (w < 1e-9) return [von.lng, von.lat];
   const r = Math.PI / 180, v = ({ lat, lng }) => [Math.cos(lat * r) * Math.cos(lng * r), Math.cos(lat * r) * Math.sin(lng * r), Math.sin(lat * r)];
-  const a = v(ort.a), b = v(ort.b), w = profil.d / ERDRADIUS, sa = Math.sin((1 - t) * w), sb = Math.sin(t * w);
+  const a = v(von), b = v(nach), sa = Math.sin((1 - t) * w), sb = Math.sin(t * w);
   const [x, y, z] = a.map((c, i) => sa * c + sb * b[i]);
   return [Math.atan2(y, x) / r, Math.atan2(z, Math.hypot(x, y)) / r];
 }
@@ -199,18 +234,180 @@ function zeige() {
   passen = false;
 }
 
+/* ---------- Feste Punkte und Linkstrecken ---------- */
+const punktMit = (id) => netz.punkte.find((p) => p.id === id);
+const streckenName = (s) => `${punktMit(s.a)?.name} – ${punktMit(s.b)?.name}`;
+const sortiert = (l, name) => [...l].sort((x, y) => name(x).localeCompare(name(y), "de", { numeric: true }));
+
+async function holeNetz() {
+  try {
+    const r = await fetch("api/netz"), j = await r.json();
+    if (!r.ok) return melde(j.fehler, true);
+    const neu = JSON.stringify(j);
+    if (neu === holeNetz.alt) return;
+    holeNetz.alt = neu;
+    netz = j;
+    zeigeNetz();
+  } catch { /* Nächster Versuch folgt beim nächsten Abgleich. */ }
+}
+function baue(tag, eigenschaften, ...kinder) {
+  const e = Object.assign(document.createElement(tag), eigenschaften);
+  e.append(...kinder);
+  return e;
+}
+function zeigeNetz() {
+  const punkte = sortiert(netz.punkte, (p) => p.name), strecken = sortiert(netz.strecken, streckenName);
+  for (const s of ["a", "b"]) {
+    if (ort[s]?.punkt && !punktMit(ort[s].punkt)) ort[s].punkt = null;
+    $(`w${s}`).replaceChildren(baue("option", { value: "", textContent: "frei gewählt" }), ...punkte.map((p) => baue("option", { value: p.id, textContent: p.name })));
+    $(`w${s}`).value = ort[s]?.punkt ?? "";
+  }
+  const eintrag = (name, klein, zeigen, aendern) => baue("li", {},
+    baue("button", { type: "button", className: "name", textContent: name, onclick: zeigen }),
+    baue("small", { textContent: klein }),
+    baue("button", { type: "button", className: "mehr", textContent: "Ändern", ariaLabel: `${name} ändern`, onclick: aendern }));
+  const leer = (t) => baue("li", { className: "leer", textContent: t });
+  $("punkte").replaceChildren(...punkte.length ? punkte.map((p) => eintrag(p.name, `${locator(p)}, Antenne ${zahl(p.h)} m${p.notiz ? `, ${p.notiz}` : ""}`,
+    () => karte.flyTo({ center: p, zoom: Math.max(karte.getZoom(), 12) }), () => bearbeitePunkt(p))) : [leer("Noch keine Punkte eingetragen.")]);
+  $("strecken").replaceChildren(...strecken.length ? strecken.map((s) => eintrag(streckenName(s), `${s.status === "aktiv" ? "in Betrieb" : "geplant"}, ${zahl(s.mhz)} MHz${s.notiz ? `, ${s.notiz}` : ""}`,
+    () => zeigeStrecke(s), () => bearbeiteStrecke(s))) : [leer("Noch keine Strecken eingetragen.")]);
+  malNetz();
+}
+function malNetz() {
+  if (!karte.getSource("netz-punkte")) return;
+  karte.getSource("netz-punkte").setData(sammlung(netz.punkte.map((p) => ({ type: "Feature", properties: { id: p.id, name: p.name }, geometry: { type: "Point", coordinates: [p.lng, p.lat] } }))));
+  karte.getSource("netz-strecken").setData(sammlung(netz.strecken.map((s) => {
+    const a = punktMit(s.a), b = punktMit(s.b), w = winkel(a, b);
+    return linie(Array.from({ length: 17 }, (_, i) => zwischen(i / 16, a, b, w)), { id: s.id, status: s.status });
+  })));
+}
+function nimmPunkt(s, p, zeigen = false) {
+  $(`h${s}`).value = p.h;
+  setze(s, { ...p, punkt: p.id }, zeigen);
+}
+function zeigeStrecke(s) {
+  $("mhz").value = s.mhz; bandAnzeigen();
+  ort.b = null;
+  nimmPunkt("a", punktMit(s.a));
+  $("ha").value = s.ha; $("hb").value = s.hb;
+  setze("b", { ...punktMit(s.b), punkt: s.b }, true);
+}
+
+/* ---------- Eingabemaske ---------- */
+let maske = null;
+function oeffne(titel, felder, sichern, loeschen) {
+  maske = { sichern, loeschen, sicher: false };
+  if (netz.passwort) felder.push(["passwort", "Passwort", { type: "password", value: passwort, required: true }]);
+  $("m-titel").textContent = titel;
+  $("m-felder").replaceChildren(...felder.map(([name, beschriftung, eig]) => {
+    const { art = "input", auswahl = [], ...rest } = eig;
+    const e = baue(art, { name }, ...auswahl.map(([value, textContent]) => baue("option", { value, textContent })));
+    Object.assign(e, rest);
+    return baue("label", {}, beschriftung + " ", e);
+  }));
+  $("m-fehler").textContent = "";
+  $("m-weg").hidden = !loeschen;
+  $("m-weg").textContent = "Löschen";
+  $("dialog").showModal();
+}
+async function sende(methode, pfad, daten) {
+  let r, j;
+  try {
+    r = await fetch(`api/netz/${pfad}`, { method: methode, headers: { "Content-Type": "application/json", "X-Passwort": encodeURIComponent(passwort) }, body: daten && JSON.stringify(daten) });
+    j = await r.json();
+  } catch { throw new Error("Der Server antwortet nicht. Bitte noch einmal versuchen."); }
+  if (!r.ok) throw new Error(j.fehler);
+  return j;
+}
+async function fuehreAus(tat) {
+  const feld = $("maske").elements.passwort;
+  if (feld) { passwort = feld.value; sessionStorage.setItem("passwort", passwort); }
+  for (const b of ["m-ok", "m-weg"]) $(b).disabled = true;
+  $("m-fehler").textContent = "";
+  try { await tat(); $("dialog").close(); } catch (e) { $("m-fehler").textContent = e.message; }
+  for (const b of ["m-ok", "m-weg"]) $(b).disabled = false;
+  await holeNetz();
+}
+$("maske").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const w = Object.fromEntries([...new FormData($("maske"))].map(([k, v]) => [k, v.trim()]));
+  fuehreAus(() => maske.sichern(w));
+});
+$("m-zu").onclick = () => $("dialog").close();
+$("m-weg").onclick = () => {
+  if (!maske.sicher) { maske.sicher = true; $("m-weg").textContent = maske.loeschen.frage; return; }
+  fuehreAus(maske.loeschen.tat);
+};
+const hoeheFeld = (value) => ({ type: "number", min: 0, max: 500, step: "any", required: true, value });
+const notizFeld = (value) => ({ art: "textarea", rows: 2, maxLength: 500, value });
+function ortAus(t) {
+  const p = lies(t);
+  if (!p) throw new Error("Die Koordinaten verstehe ich nicht. Beispiele: 50.2320, 8.4580 oder JO40FF.");
+  return p;
+}
+function bearbeitePunkt(p) {
+  const vorlage = p ?? { name: "", h: wert(ort.a && !ort.b ? "ha" : "hb") ?? 10, notiz: "" };
+  // Ein neuer Punkt übernimmt einen gesetzten Standort, der noch kein fester Punkt ist.
+  const frei = p ? null : ["a", "b"].find((s) => ort[s] && !ort[s].punkt);
+  if (frei) vorlage.h = wert(`h${frei}`) ?? 10;
+  const zahlStrecken = p ? netz.strecken.filter((s) => s.a === p.id || s.b === p.id).length : 0;
+  oeffne(p ? "Punkt ändern" : "Punkt hinzufügen", [
+    ["name", "Name", { required: true, maxLength: 40, value: vorlage.name }],
+    ["lage", "Koordinaten oder Locator", { required: true, placeholder: "50.2320, 8.4580", value: p ? text(p) : frei ? text(ort[frei]) : "" }],
+    ["h", "Antenne über Oberfläche (m)", hoeheFeld(vorlage.h)],
+    ["notiz", "Notiz", notizFeld(vorlage.notiz)],
+  ], async (w) => {
+    const gleich = p && w.lage === text(p); // ungeänderte Lage nicht runden
+    const neu = await sende(p ? "PUT" : "POST", p ? `punkte/${p.id}` : "punkte", { ...(gleich ? { lat: p.lat, lng: p.lng } : ortAus(w.lage)), name: w.name, h: +w.h, notiz: w.notiz });
+    await holeNetz();
+    if (frei) { ort[frei].punkt = neu.id; zeigeNetz(); }
+    for (const s of ["a", "b"]) if (p && ort[s]?.punkt === p.id) setze(s, { ...neu, punkt: neu.id });
+  }, p && { frage: zahlStrecken ? `Mit ${zahlStrecken} ${zahlStrecken === 1 ? "Strecke" : "Strecken"} löschen?` : "Wirklich löschen?", tat: () => sende("DELETE", `punkte/${p.id}`) });
+}
+function bearbeiteStrecke(s) {
+  const auswahl = sortiert(netz.punkte, (p) => p.name).map((p) => [p.id, p.name]);
+  const felder = [], offen = [];
+  for (const q of ["a", "b"]) {
+    const Q = q.toUpperCase();
+    if (!s && ort[q] && !ort[q].punkt) { // Standort ist noch kein fester Punkt: gleich mit anlegen
+      offen.push(q);
+      felder.push([`n${q}`, `Name für Standort ${Q} (wird als Punkt gespeichert)`, { required: true, maxLength: 40 }]);
+    } else felder.push([q, `Punkt ${Q}`, { art: "select", required: true, auswahl: [["", "Bitte wählen"], ...auswahl], value: s?.[q] ?? ort[q]?.punkt ?? "" }]);
+    felder.push([`h${q}`, `Antenne ${Q} über Oberfläche (m)`, hoeheFeld(s?.[`h${q}`] ?? wert(`h${q}`) ?? 10)]);
+  }
+  felder.push(
+    ["mhz", "Frequenz (MHz)", { type: "number", min: 30, max: 100000, step: "any", required: true, value: s?.mhz ?? wert("mhz") ?? 5800 }],
+    ["status", "Status", { art: "select", auswahl: [["geplant", "geplant"], ["aktiv", "in Betrieb"]], value: s?.status ?? "geplant" }],
+    ["notiz", "Notiz", notizFeld(s?.notiz ?? "")]);
+  oeffne(s ? "Strecke ändern" : "Strecke hinzufügen", felder, async (w) => {
+    for (const q of offen) {
+      // Nach einem Fehler beim zweiten Schritt ist der Punkt schon angelegt.
+      if (!ort[q].punkt) ort[q].punkt = (await sende("POST", "punkte", { lat: ort[q].lat, lng: ort[q].lng, name: w[`n${q}`], h: +w[`h${q}`], notiz: "" })).id;
+      w[q] = ort[q].punkt;
+    }
+    const neu = await sende(s ? "PUT" : "POST", s ? `strecken/${s.id}` : "strecken", { a: w.a, b: w.b, ha: +w.ha, hb: +w.hb, mhz: +w.mhz, status: w.status, notiz: w.notiz });
+    await holeNetz();
+    zeigeStrecke(neu);
+  }, s && { frage: "Wirklich löschen?", tat: () => sende("DELETE", `strecken/${s.id}`) });
+}
+$("punkt-neu").onclick = () => bearbeitePunkt(null);
+$("strecke-neu").onclick = $("merken").onclick = () => bearbeiteStrecke(null);
+for (const s of ["a", "b"]) $(`w${s}`).addEventListener("change", () => {
+  const p = punktMit($(`w${s}`).value);
+  if (p) nimmPunkt(s, p, true); else if (ort[s]) ort[s].punkt = null;
+});
+
 function malStrecke() {
-  const linie = (c, s) => ({ type: "Feature", properties: { s }, geometry: { type: "LineString", coordinates: c } });
   let f = [];
   if (rechnung) {
     const p = rechnung.p, n = p.length - 1;
     for (let i = 0; i < n;) { // gleiche Abschnitte zusammenfassen
       const s = Math.max(p[i].s, p[i + 1].s), c = [zwischen(i / n)];
       while (i < n && Math.max(p[i].s, p[i + 1].s) === s) c.push(zwischen(++i / n));
-      f.push(linie(c, s));
+      f.push(linie(c, { s }));
     }
-  } else if (ort.a && ort.b) f = [linie([[ort.a.lng, ort.a.lat], [ort.b.lng, ort.b.lat]], -1)];
-  geladen.then(() => karte.getSource("strecke").setData({ type: "FeatureCollection", features: f }));
+  } else if (ort.a && ort.b) f = [linie([[ort.a.lng, ort.a.lat], [ort.b.lng, ort.b.lat]], { s: -1 })];
+  geladen.then(() => karte.getSource("strecke").setData(sammlung(f)));
 }
 
 function malSchnitt() {
@@ -258,16 +455,20 @@ $("tausch").onclick = () => {
   if (!ort.a || !ort.b) return;
   [ort.a, ort.b] = [ort.b, ort.a];
   [$("ha").value, $("hb").value] = [$("hb").value, $("ha").value];
-  for (const s of ["a", "b"]) { marken[s].setLngLat(ort[s]); $(`p${s}`).value = text(ort[s]); }
+  for (const s of ["a", "b"]) { marken[s].setLngLat(ort[s]); $(`p${s}`).value = text(ort[s]); $(`w${s}`).value = ort[s].punkt ?? ""; }
   lade(); merke();
 };
 $("neu").onclick = () => {
   anfrage++; profil = null;
-  for (const s of ["a", "b"]) { ort[s] = null; marken[s].remove(); $(`p${s}`).value = ""; }
+  for (const s of ["a", "b"]) { ort[s] = null; marken[s].remove(); $(`p${s}`).value = ""; $(`w${s}`).value = ""; }
   zeige(); anleitung(); merke();
 };
 let breite = 0;
 new ResizeObserver(() => { const b = $("schnitt").clientWidth; if (rechnung && b && b !== breite) { breite = b; malSchnitt(); } }).observe($("schnitt"));
+
+await holeNetz();
+// Änderungen anderer Benutzer übernehmen, aber nie während einer Eingabe.
+setInterval(() => { if (!document.hidden && !$("dialog").open) holeNetz(); }, 30000);
 
 const start = new URLSearchParams(location.hash.slice(1));
 for (const i of ["ha", "hb", "mhz", "k"]) if (start.has(i)) $(i).value = start.get(i);
