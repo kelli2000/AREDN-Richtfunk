@@ -2,7 +2,7 @@
 
 [Zurück zur Übersicht](../README.md)
 
-> Version 2 läuft auf einer Synology (Stand 01.01.2027).
+> Mit Version 2 auf einer Synology bestätigt, mit Version 3 noch nicht.
 
 Du brauchst den Container Manager (früher „Docker“) und einen SSH-Zugang mit Administratorrechten.
 
