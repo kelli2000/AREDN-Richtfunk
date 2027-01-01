@@ -11,6 +11,8 @@ Die Meldungen des Containers zeigt `docker compose logs karte`.
 | „Es sind noch keine Höhendaten geladen“ oder „Die Kartendatei fehlt“ | Die Daten sind nicht oder nicht vollständig geladen. | `docker compose run --rm daten`, danach die Seite neu laden |
 | `FEHLER: Nicht alle Höhendaten geladen` | Die Internetverbindung war gestört. | Den Befehl noch einmal starten, Vorhandenes bleibt erhalten |
 | `FEHLER: Die HamnetDB ist nicht erreichbar` | Kein Internet, oder die HamnetDB antwortet gerade nicht. | Später noch einmal versuchen, die bisherigen Daten bleiben erhalten |
+| `no container found for service "karte"` | Die Karte läuft nicht, etwa beim Sichern. | `docker compose up -d karte`, dann den Befehl wiederholen |
+| `netz-sicherung.json: No such file or directory` | Im aktuellen Ordner liegt keine Sicherung. | Erst [sichern](bedienung.md#sichern) oder in den Ordner mit der Datei wechseln |
 | Port 8080 ist belegt | Ein anderer Dienst nutzt ihn. | In `.env` zum Beispiel `PORT=8090` eintragen und die Karte neu starten |
 | „sind keine Höhendaten vorhanden“ | Die Strecke verlässt die geladene Region oder führt über eine reine Meeresfläche. | `REGION` vergrößern und mit `KARTE_NEU=1` neu laden |
 | Die Karte bleibt leer, das Ergebnis erscheint aber | Der gezeigte Ort liegt außerhalb der geladenen Region. | `REGION` prüfen |

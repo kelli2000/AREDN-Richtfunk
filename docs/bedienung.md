@@ -34,12 +34,24 @@ Sind die Daten geladen, zeigt die Karte die Standorte und Funkstrecken der Hamne
 
 Ein neuer Abruf ersetzt nur die HamnetDB-Ebene. Deine festen Punkte und Linkstrecken bleiben, wie sie sind.
 
-### Sicherung
+### Sichern
 
-Punkte und Strecken liegen im Docker-Volume `aredn-karte-netz`, nicht im Ordner `daten`. `docker compose down -v` löscht sie. So sicherst du sie in den aktuellen Ordner und spielst sie zurück:
+Punkte und Strecken liegen im Docker-Volume `aredn-karte-netz`, nicht im Ordner `daten`. `docker compose down -v` löscht sie.
+
+Zum Sichern muss die Karte laufen. Diese Befehle starten sie, falls nötig, und legen die Datei `netz-sicherung.json` im aktuellen Ordner ab:
 
 ```sh
+docker compose up -d karte
 docker compose cp karte:/netz/netz.json netz-sicherung.json
+```
+
+Solange noch nichts eingetragen ist, gibt es auch nichts zu sichern, und der zweite Befehl meldet, dass die Datei fehlt.
+
+### Wiederherstellen
+
+Das brauchst du nur, wenn Einträge verloren gegangen sind oder du auf einen anderen Rechner umziehst. **Der Befehl überschreibt alle aktuellen Punkte und Strecken** mit dem Stand der Sicherung. Führe ihn in dem Ordner aus, in dem `compose.yml` und `netz-sicherung.json` liegen:
+
+```sh
 docker compose run --rm -T --no-deps --entrypoint sh karte -c 'cat > /netz/netz.json' < netz-sicherung.json
 ```
 
