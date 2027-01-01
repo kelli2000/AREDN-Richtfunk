@@ -16,13 +16,13 @@
   <fieldset>
     <legend><span class="punkt a">A</span> Standort A</legend>
     <label>Fester Punkt <select id="wa" class="wahl"></select></label>
-    <label>Koordinaten oder Locator <input id="pa" placeholder="50.2320, 8.4580 oder JO40FF"></label>
+    <label>Koordinaten, Locator oder Name <input id="pa" placeholder="50.2320, 8.4580 oder JO40FF"></label>
     <label>Antenne über Oberfläche (m) <input id="ha" type="number" min="0" max="500" step="1" value="10"></label>
   </fieldset>
   <fieldset>
     <legend><span class="punkt b">B</span> Standort B</legend>
     <label>Fester Punkt <select id="wb" class="wahl"></select></label>
-    <label>Koordinaten oder Locator <input id="pb" placeholder="50.1109, 8.6821 oder JO40IC"></label>
+    <label>Koordinaten, Locator oder Name <input id="pb" placeholder="50.1109, 8.6821 oder JO40IC"></label>
     <label>Antenne über Oberfläche (m) <input id="hb" type="number" min="0" max="500" step="1" value="10"></label>
   </fieldset>
   <div class="zeile">
@@ -33,6 +33,11 @@
     <label title="Effektiver Erdradius. 1,33 ist der übliche Wert für normale Ausbreitung.">k-Faktor <input id="k" type="number" min="0.5" max="10" step="any" value="1.33"></label>
   </div>
   <div class="zeile"><button type="button" id="tausch">Tauschen</button><button type="button" id="neu">Neue Strecke</button></div>
+  <section id="hamnet" aria-labelledby="t-hamnet" hidden>
+    <div class="titel"><h2 id="t-hamnet">HamnetDB</h2></div>
+    <label class="haken"><input type="checkbox" id="hamnet-an" checked> Standorte und Funkstrecken anzeigen</label>
+    <small id="hamnet-info"></small>
+  </section>
   <section aria-labelledby="t-punkte">
     <div class="titel"><h2 id="t-punkte">Feste Punkte</h2><button type="button" id="punkt-neu">Hinzufügen</button></div>
     <ul id="punkte" class="liste"></ul>

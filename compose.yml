@@ -1,7 +1,7 @@
 services:
   karte:
     build: .
-    image: aredn-karte:3
+    image: aredn-karte:4
     container_name: aredn-karte
     user: "10001:10001"
     read_only: true
@@ -15,15 +15,17 @@ services:
     restart: unless-stopped
 
   # Einmalig mit Internet: docker compose run --rm daten
+  # HamnetDB holen oder erneuern: docker compose run --rm daten python hamnetdb.py
   daten:
     build: .
-    image: aredn-karte:3
+    image: aredn-karte:4
     profiles: [daten]
     command: python daten.py
     environment:
       REGION: ${REGION:-5.8,47.2,15.1,55.1}   # West,Süd,Ost,Nord
       KARTE_ZOOM: ${KARTE_ZOOM:-15}            # 14 halbiert die Kartengröße
       KARTE_NEU: ${KARTE_NEU:-0}
+      HAMNETDB_URL: ${HAMNETDB_URL:-https://hamnetdb.net}
     volumes:
       - ./daten:/daten
 

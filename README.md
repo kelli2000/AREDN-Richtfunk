@@ -6,7 +6,7 @@ Die Karte läuft als Docker-Container und braucht im Betrieb **kein Internet**. 
 
 ![Karte mit der Strecke Großer Feldberg – Frankfurt und dem Geländeschnitt darunter](docs/bilder/bildschirmfoto.png)
 
-> **Stand:** Version 3, siehe [Änderungen](CHANGELOG.md). Sie läuft auf einer Synology. Noch nicht bestätigt sind der vollständige Download für Deutschland und der Raspberry Pi.
+> **Stand:** Version 4, siehe [Änderungen](CHANGELOG.md). Version 3 läuft auf einer Synology, Version 4 ist dort noch nicht bestätigt. Der Abruf aus der HamnetDB ist bisher nur mit nachgestellten Daten getestet. Nicht bestätigt sind außerdem der vollständige Download für Deutschland und der Raspberry Pi.
 
 ## Inhalt
 
@@ -35,6 +35,7 @@ Ausführliche Anleitungen:
 - **Werte für den Aufbau:** Entfernung, Richtung und Neigung beider Antennen, Freiraumdämpfung und Locator.
 - **Funkband:** 2,4 GHz, 3,4 GHz, 5,8 GHz oder eine eigene Frequenz. Der k-Faktor ist einstellbar.
 - **Feste Punkte und Linkstrecken:** Standorte und Strecken eintragen, ändern und löschen. Sie bleiben gespeichert und erscheinen bei allen auf der Karte.
+- **HamnetDB:** Standorte und Funkstrecken der [HamnetDB](https://hamnetdb.net) auf der Karte zeigen und als A oder B übernehmen.
 - **Strecke teilen:** Die Adresse im Browser enthält die ganze Strecke. Kopiere sie, um sie weiterzugeben oder zu speichern.
 
 ## Voraussetzungen
@@ -62,6 +63,12 @@ docker compose up -d karte          # Karte starten
 Die Karte läuft dann unter `http://<Adresse des Rechners>:8080`.
 
 Brauchst du nur eine Region, lege vor dem zweiten Befehl die [Einstellungen](#einstellungen) fest. Bricht das Laden ab, starte den Befehl noch einmal. Fertige Höhendaten bleiben erhalten, die Kartendatei beginnt von vorn.
+
+Standorte und Funkstrecken aus der HamnetDB holst oder erneuerst du mit diesem Befehl. Auch er braucht Internet:
+
+```sh
+docker compose run --rm daten python hamnetdb.py
+```
 
 Jeder, der den Rechner im Netz erreicht, kann die Karte ansehen. Ohne `PASSWORT` kann er auch Punkte und Strecken ändern. Das Passwort wird unverschlüsselt übertragen, nimm also keines, das du woanders benutzt. Gib den Port deshalb nicht ins Internet frei.
 
@@ -107,6 +114,7 @@ AREDN-Richtfunk/
 ├─ app/
 │  ├─ server.py         Webserver und Höhenprofil
 │  ├─ netz.py           speichert feste Punkte und Linkstrecken
+│  ├─ hamnetdb.py       übernimmt Standorte und Strecken aus der HamnetDB
 │  ├─ geotiff.py        liest die Höhendaten
 │  ├─ daten.py          lädt Karte und Höhendaten
 │  └─ web/              Weboberfläche samt Kartenbibliotheken und Schriften
@@ -118,6 +126,7 @@ AREDN-Richtfunk/
 
 - **Karte:** © OpenStreetMap-Mitwirkende (ODbL), aufbereitet von Protomaps.
 - **Höhen:** Copernicus DEM GLO-30, © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt im Rahmen von COPERNICUS durch die Europäische Union und die ESA; alle Rechte vorbehalten.
+- **HamnetDB:** Die Daten stehen unter [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/). Sie sind nicht in diesem Repository enthalten, jeder lädt sie selbst. Wer sie weitergibt, muss die HamnetDB nennen, dieselbe Lizenz verwenden und darf sie nicht kommerziell nutzen.
 - **Bibliotheken und Schriften:** MapLibre GL JS, PMTiles, Protomaps Basemaps und Noto Sans. Die Lizenztexte liegen in [`app/web/vendor`](app/web/vendor) und [`app/web/fonts`](app/web/fonts).
 
 Für den eigenen Code ist noch keine Lizenz festgelegt.

@@ -54,3 +54,5 @@ textarea{display:block;width:100%;font:inherit;color:#1c2430;padding:6px 8px;bor
 .haupt{background:#1d4ed8;border-color:#1d4ed8;color:#fff}.haupt:hover{background:#1e40af}
 .gefahr{color:#b42318;border-color:#b42318}
 [hidden]{display:none!important}
+.haken{display:flex;gap:8px;align-items:center;font-size:15px;color:#1c2430}.haken input{width:auto}
+#hamnet small{color:#4a5564}
