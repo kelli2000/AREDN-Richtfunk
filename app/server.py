@@ -10,6 +10,7 @@ from urllib.parse import unquote
 import numpy as np
 from starlette.applications import Starlette
 from starlette.concurrency import run_in_threadpool
+from starlette.middleware import Middleware
 from starlette.middleware.gzip import GZipMiddleware
 from starlette.responses import FileResponse, JSONResponse, Response
 from starlette.routing import Mount, Route
@@ -21,6 +22,7 @@ from geotiff import GeoTiff
 DATEN = Path(os.environ.get("DATEN", "/daten"))
 KARTE = DATEN / "karte.pmtiles"
 HOEHEN = DATEN / "hoehen"
+HAMNET = DATEN / "hamnetdb.json"
 WEB = Path(__file__).parent / "web"
 ERDRADIUS = 6371008.8
 MAX_KM = 200
@@ -152,6 +154,12 @@ def netz_lesen(request):
     return JSONResponse({**inhalt, "passwort": bool(netz.PASSWORT)}, headers={"Cache-Control": "no-store"})
 
 
+def hamnet_lesen(request):
+    if not HAMNET.is_file():
+        return JSONResponse({"punkte": [], "strecken": []})
+    return FileResponse(HAMNET, media_type="application/json", headers={"Cache-Control": "no-cache"})
+
+
 def karte(request):
     # FileResponse beantwortet Range-Anfragen: Der Browser lädt nur den sichtbaren Ausschnitt.
     if not KARTE.is_file():
@@ -171,6 +179,7 @@ def schrift(request):
 app = Starlette(routes=[
     Route("/api/status", status),
     Route("/api/profil", profil),
+    Route("/api/hamnet", hamnet_lesen, middleware=[Middleware(GZipMiddleware)]),
     Route("/api/netz", netz_lesen),
     Route("/api/netz/{art}", netz_aendern, methods=["POST"]),
     Route("/api/netz/{art}/{id}", netz_aendern, methods=["PUT", "DELETE"]),
