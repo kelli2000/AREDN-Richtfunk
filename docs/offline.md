@@ -4,12 +4,21 @@
 
 Hat der Docker-Rechner im AREDN-Netz kein Internet, bereitest du alles auf einem anderen Rechner vor. Dieser braucht Docker und den **gleichen Prozessortyp** (beide x86-64 oder beide ARM64).
 
-Auf dem Rechner mit Internet, im Ordner des Repositorys:
+Auf dem Rechner mit Internet, im Ordner des Repositorys. Füge die Befehle einzeln ein und warte, bis der vorige fertig ist:
 
 ```sh
 docker compose build
+```
+
+```sh
 docker compose run --rm daten
+```
+
+```sh
 docker compose run --rm daten python hamnetdb.py
+```
+
+```sh
 docker save aredn-karte:4 -o aredn-karte.tar
 ```
 

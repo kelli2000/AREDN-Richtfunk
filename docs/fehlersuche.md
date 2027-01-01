@@ -13,6 +13,7 @@ Die Meldungen des Containers zeigt `docker compose logs karte`.
 | `FEHLER: Die HamnetDB ist nicht erreichbar` | Kein Internet, oder die HamnetDB antwortet gerade nicht. | Später noch einmal versuchen, die bisherigen Daten bleiben erhalten |
 | `no container found for service "karte"` | Die Karte läuft nicht, etwa beim Sichern. | `docker compose up -d karte`, dann den Befehl wiederholen |
 | `netz-sicherung.json: No such file or directory` | Im aktuellen Ordner liegt keine Sicherung. | Erst [sichern](bedienung.md#sichern) oder in den Ordner mit der Datei wechseln |
+| Die Karte ist nicht erreichbar und fehlt in `docker ps` | Der Startbefehl wurde nicht ausgeführt, etwa weil mehrere Befehle auf einmal eingefügt wurden. | `docker compose up -d karte` |
 | Port 8080 ist belegt | Ein anderer Dienst nutzt ihn. | In `.env` zum Beispiel `PORT=8090` eintragen und die Karte neu starten |
 | „sind keine Höhendaten vorhanden“ | Die Strecke verlässt die geladene Region oder führt über eine reine Meeresfläche. | `REGION` vergrößern und mit `KARTE_NEU=1` neu laden |
 | Die Karte bleibt leer, das Ergebnis erscheint aber | Der gezeigte Ort liegt außerhalb der geladenen Region. | `REGION` prüfen |

@@ -6,7 +6,7 @@ Die Karte läuft als Docker-Container und braucht im Betrieb **kein Internet**. 
 
 ![Karte mit der Strecke Großer Feldberg – Frankfurt und dem Geländeschnitt darunter](docs/bilder/bildschirmfoto.png)
 
-> **Stand:** Version 4, siehe [Änderungen](CHANGELOG.md). Version 3 läuft auf einer Synology. Mit Version 4 hat dort der Abruf aus der HamnetDB funktioniert, die Anzeige auf der Karte ist noch nicht bestätigt. Ebenfalls nicht bestätigt sind der vollständige Download für Deutschland und der Raspberry Pi.
+> **Stand:** Version 4, siehe [Änderungen](CHANGELOG.md). Sie läuft auf einer Synology, samt Abruf aus der HamnetDB. Noch nicht bestätigt sind der vollständige Download für Deutschland und der Raspberry Pi.
 
 ## Inhalt
 
@@ -52,12 +52,18 @@ Ausführliche Anleitungen:
 
 ## Schnellstart
 
-Lade dieses Repository mit **Code → Download ZIP** herunter, entpacke es auf dem Docker-Rechner und führe im entpackten Ordner aus:
+Lade dieses Repository mit **Code → Download ZIP** herunter, entpacke es auf dem Docker-Rechner und führe im entpackten Ordner die folgenden drei Befehle aus. Füge sie **einzeln** ein und warte, bis der vorige fertig ist. Sonst kann `docker compose run` die nächste Zeile verschlucken.
 
 ```sh
-docker compose build                # Container bauen
-docker compose run --rm daten       # Daten laden, für Deutschland etwa 10 GB
-docker compose up -d karte          # Karte starten
+docker compose build                # 1. Container bauen
+```
+
+```sh
+docker compose run --rm daten       # 2. Daten laden, für Deutschland etwa 10 GB
+```
+
+```sh
+docker compose up -d karte          # 3. Karte starten
 ```
 
 Die Karte läuft dann unter `http://<Adresse des Rechners>:8080`.
@@ -69,6 +75,8 @@ Standorte und Funkstrecken aus der HamnetDB holst oder erneuerst du mit diesem B
 ```sh
 docker compose run --rm daten python hamnetdb.py
 ```
+
+Lade danach die Karte im Browser neu.
 
 Jeder, der den Rechner im Netz erreicht, kann die Karte ansehen. Ohne `PASSWORT` kann er auch Punkte und Strecken ändern. Das Passwort wird unverschlüsselt übertragen, nimm also keines, das du woanders benutzt. Gib den Port deshalb nicht ins Internet frei.
 
