@@ -9,7 +9,7 @@ Die Vermessungsverwaltung bietet die Daten nur mit 20 cm Auflösung an. Jede Dat
 | Auswahl | Download | Platz auf der Platte |
 |---|---|---|
 | Eine Strecke von 20 km | etwa 2 GB | etwa 2 MB |
-| Ein Landkreis | etwa 20 bis 126 GB | etwa 15 bis 100 MB |
+| Ein Landkreis | etwa 14 bis 90 GB | etwa 10 bis 70 MB |
 | Ganz Bayern | 3,1 TB | etwa 2 bis 3 GB |
 
 Ganz Bayern dauert selbst mit voll genutzten 100 Mbit/s rund drei Tage. Fang deshalb mit deinen Strecken oder Landkreisen an.
