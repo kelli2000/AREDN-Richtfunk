@@ -17,6 +17,7 @@ from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
 import netz
+import raster5
 from geotiff import GeoTiff
 
 DATEN = Path(os.environ.get("DATEN", "/daten"))
@@ -37,6 +38,28 @@ class KeineHoehe(Exception):
 def kachelname(lat, lon):
     ns, ew = ("N" if lat >= 0 else "S"), ("E" if lon >= 0 else "W")
     return f"Copernicus_DSM_COG_10_{ns}{abs(lat):02d}_00_{ew}{abs(lon):03d}_00_DEM.tif"
+
+
+def hoehenprofil(a, b):
+    """Entfernung, Höhen in gleichen Abständen und Anteil der Strecke mit 5-m-Raster."""
+    d, lats, lons = grosskreis(a, b, SCHRITT_M)
+    if not raster5.vorhanden(lats, lons):
+        d, lats, lons = grosskreis(a, b, max(SCHRITT_M, d / MAX_PUNKTE))
+        return d, hoehen(lats, lons), 0
+    d, lats, lons = grosskreis(a, b, raster5.ZELLE)
+    h = raster5.werte(lats, lons)
+    grob = np.isnan(h)
+    anteil = 1 - grob.mean()
+    if grob.any():
+        h[grob] = hoehen(lats[grob], lons[grob])
+    n = len(h) - 1
+    if n > MAX_PUNKTE:
+        # Lange Strecken zusammenfassen, dabei je Abschnitt das höchste Hindernis behalten.
+        kurz = np.full(MAX_PUNKTE + 1, -np.inf)
+        np.maximum.at(kurz, np.round(np.arange(n + 1) * MAX_PUNKTE / n).astype(int), h)
+        kurz[0], kurz[-1] = h[0], h[-1]
+        h = kurz
+    return d, h, anteil
 
 
 def hoehen(lats, lons):
@@ -70,15 +93,15 @@ def punkt(text):
     return lat, lon
 
 
-def grosskreis(a, b):
-    """Entfernung in m und gleichmäßig verteilte Punkte auf dem Großkreis."""
+def grosskreis(a, b, schritt):
+    """Entfernung in m und Punkte auf dem Großkreis, höchstens schritt m auseinander."""
     def vektor(p):
         la, lo = math.radians(p[0]), math.radians(p[1])
         return np.array([math.cos(la) * math.cos(lo), math.cos(la) * math.sin(lo), math.sin(la)])
     va, vb = vektor(a), vektor(b)
     winkel = math.atan2(np.linalg.norm(np.cross(va, vb)), float(va @ vb))
     d = winkel * ERDRADIUS
-    n = min(MAX_PUNKTE, max(50, math.ceil(d / SCHRITT_M)))
+    n = max(50, math.ceil(d / schritt))
     t = np.linspace(0, 1, n + 1)[:, None]
     v = (np.sin((1 - t) * winkel) * va + np.sin(t * winkel) * vb) / math.sin(winkel)
     return d, np.degrees(np.arctan2(v[:, 2], np.hypot(v[:, 0], v[:, 1]))), np.degrees(np.arctan2(v[:, 1], v[:, 0]))
@@ -98,16 +121,15 @@ def profil(request):
         return fehler("Die beiden Standorte liegen zu dicht beieinander.", 400)
     if grob > MAX_KM:
         return fehler(f"Die Strecke ist länger als {MAX_KM} km.", 400)
-    d, lats, lons = grosskreis(a, b)
     try:
-        h = hoehen(lats, lons)
+        d, h, fein = hoehenprofil(a, b)
     except KeineHoehe as e:
         return fehler(str(e), 422)
-    return JSONResponse({"entfernung_m": round(d, 1), "hoehen_m": [round(float(x), 1) for x in h]})
+    return JSONResponse({"entfernung_m": round(d, 1), "hoehen_m": [round(float(x), 1) for x in h], "anteil_5m": round(float(fein), 3)})
 
 
 def status(request):
-    return JSONResponse({"karte": KARTE.is_file(), "hoehenkacheln": len(list(HOEHEN.glob("*.tif")))})
+    return JSONResponse({"karte": KARTE.is_file(), "hoehenkacheln": len(list(HOEHEN.glob("*.tif"))), "raster_5m": raster5.ORDNER.is_dir()})
 
 
 MAX_BYTES = 10_000

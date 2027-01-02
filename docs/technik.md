@@ -13,7 +13,7 @@
 
 ## Berechnung
 
-Der Server verteilt Punkte im Abstand von höchstens 30 m auf dem Großkreis zwischen beiden Standorten und interpoliert die Höhen. Bei Strecken über 150 km wird der Abstand größer, weil es höchstens 5000 Abschnitte gibt. Den Rest rechnet der Browser.
+Der Server verteilt Punkte im Abstand von höchstens 30 m auf dem Großkreis zwischen beiden Standorten und interpoliert die Höhen. Bei Strecken über 150 km wird der Abstand größer, weil es höchstens 5000 Abschnitte gibt. Liegen auf der Strecke Daten im 5-m-Raster, tastet er sie alle 5 m ab und behält bei Strecken über 25 km je Abschnitt den höchsten Wert. Den Rest rechnet der Browser.
 
 Für einen Punkt im Abstand `d` von A, bei der Streckenlänge `D`, der Wellenlänge `λ` und dem Erdradius `R` gilt:
 
@@ -30,13 +30,13 @@ Als frei gilt die Strecke, wenn überall mindestens 60 % des Fresnelradius frei 
 `GET /api/status` zeigt, ob Daten vorhanden sind:
 
 ```json
-{"karte": true, "hoehenkacheln": 2}
+{"karte": true, "hoehenkacheln": 2, "raster_5m": false}
 ```
 
 `GET /api/profil?a=50.2320,8.4580&b=50.1109,8.6821` liefert das Höhenprofil, mit Koordinaten als Breite,Länge:
 
 ```json
-{"entfernung_m": 20880.0, "hoehen_m": [880.0, 879.0]}
+{"entfernung_m": 20880.0, "hoehen_m": [880.0, 879.0], "anteil_5m": 0.0}
 ```
 
 Die Zahlen sind Beispiele, die Liste ist gekürzt. Bei einem Fehler enthält die Antwort `{"fehler": "…"}`.

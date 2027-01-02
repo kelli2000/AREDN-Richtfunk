@@ -1,5 +1,10 @@
 # Änderungen
 
+## Version 5 (02.01.2027)
+
+- Feinere Höhendaten für Bayern: Oberflächenmodell mit Gebäuden und Bäumen im 5-m-Raster. Geladen werden sie mit `docker compose run --rm daten python bayern5.py`, für eigene Strecken, einzelne Landkreise oder ganz Bayern.
+- Das Ergebnis nennt das Höhenraster der Strecke. Wo feine Daten fehlen, gilt weiter das 30-m-Raster.
+
 ## Version 4 (01.01.2027)
 
 - Standorte und Funkstrecken aus der HamnetDB als eigene, abschaltbare Ebene. Geladen werden sie mit `docker compose run --rm daten python hamnetdb.py`.

@@ -6,7 +6,7 @@ Die Karte läuft als Docker-Container und braucht im Betrieb **kein Internet**. 
 
 ![Karte mit der Strecke Großer Feldberg – Frankfurt und dem Geländeschnitt darunter](docs/bilder/bildschirmfoto.png)
 
-> **Stand:** Version 4, siehe [Änderungen](CHANGELOG.md). Sie läuft auf einer Synology, samt Abruf aus der HamnetDB. Noch nicht bestätigt sind der vollständige Download für Deutschland und der Raspberry Pi.
+> **Stand:** Version 5, siehe [Änderungen](CHANGELOG.md). Version 4 läuft auf einer Synology, samt Abruf aus der HamnetDB. Noch nicht bestätigt sind Version 5 auf einer Synology, der vollständige Download für Deutschland und der Raspberry Pi.
 
 ## Inhalt
 
@@ -23,6 +23,7 @@ Ausführliche Anleitungen:
 
 - [Bedienung und Bedeutung der Ergebnisse](docs/bedienung.md)
 - [Einrichten auf einer Synology](docs/synology.md)
+- [Feinere Höhendaten für Bayern](docs/bayern5.md)
 - [Einrichten ohne Internet am Docker-Rechner](docs/offline.md)
 - [Fehlersuche](docs/fehlersuche.md)
 - [Technik: Berechnung und Schnittstelle](docs/technik.md)
@@ -35,6 +36,7 @@ Ausführliche Anleitungen:
 - **Werte für den Aufbau:** Entfernung, Richtung und Neigung beider Antennen, Freiraumdämpfung und Locator.
 - **Funkband:** 2,4 GHz, 3,4 GHz, 5,8 GHz oder eine eigene Frequenz. Der k-Faktor ist einstellbar.
 - **Feste Punkte und Linkstrecken:** Standorte und Strecken eintragen, ändern und löschen. Sie bleiben gespeichert und erscheinen bei allen auf der Karte.
+- **Feinere Höhendaten für Bayern:** auf Wunsch im 5-m-Raster mit Gebäuden und Bäumen.
 - **HamnetDB:** Standorte und Funkstrecken der [HamnetDB](https://hamnetdb.net) auf der Karte zeigen und als A oder B übernehmen.
 - **Strecke teilen:** Die Adresse im Browser enthält die ganze Strecke. Kopiere sie, um sie weiterzugeben oder zu speichern.
 
@@ -108,7 +110,7 @@ Derselbe Befehl holt auch eine aktuellere Karte. Vorhandene Höhendaten werden d
 
 ## Grenzen
 
-Die Höhendaten haben ein Raster von 30 m und enthalten Gebäude und Bewuchs nur grob. Einzelne Masten, Häuser und Bäume können fehlen. Das Werkzeug eignet sich für die Vorauswahl. **Prüfe jede Strecke vor Ort.**
+Die Höhendaten haben ein Raster von 30 m, in Bayern [auf Wunsch 5 m](docs/bayern5.md), und enthalten Gebäude und Bewuchs nur grob. Einzelne Masten, Häuser und Bäume können fehlen. Das Werkzeug eignet sich für die Vorauswahl. **Prüfe jede Strecke vor Ort.**
 
 Eine Strecke darf höchstens 200 km lang sein.
 
@@ -122,6 +124,8 @@ AREDN-Richtfunk/
 ├─ app/
 │  ├─ server.py         Webserver und Höhenprofil
 │  ├─ netz.py           speichert feste Punkte und Linkstrecken
+│  ├─ bayern5.py        lädt feinere Höhendaten für Bayern
+│  ├─ raster5.py        liest das 5-m-Raster
 │  ├─ hamnetdb.py       übernimmt Standorte und Strecken aus der HamnetDB
 │  ├─ geotiff.py        liest die Höhendaten
 │  ├─ daten.py          lädt Karte und Höhendaten
@@ -134,6 +138,7 @@ AREDN-Richtfunk/
 
 - **Karte:** © OpenStreetMap-Mitwirkende (ODbL), aufbereitet von Protomaps.
 - **Höhen:** Copernicus DEM GLO-30, © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt im Rahmen von COPERNICUS durch die Europäische Union und die ESA; alle Rechte vorbehalten.
+- **Höhen in Bayern (5 m):** Datenquelle: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de, DOM20, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de), auf 5 m verkleinert.
 - **HamnetDB:** Die Daten stehen unter [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/). Sie sind nicht in diesem Repository enthalten, jeder lädt sie selbst. Wer sie weitergibt, muss die HamnetDB nennen, dieselbe Lizenz verwenden und darf sie nicht kommerziell nutzen.
 - **Bibliotheken und Schriften:** MapLibre GL JS, PMTiles, Protomaps Basemaps und Noto Sans. Die Lizenztexte liegen in [`app/web/vendor`](app/web/vendor) und [`app/web/fonts`](app/web/fonts).
 

@@ -1,7 +1,7 @@
 services:
   karte:
     build: .
-    image: aredn-karte:4
+    image: aredn-karte:5
     container_name: aredn-karte
     user: "10001:10001"
     read_only: true
@@ -16,9 +16,10 @@ services:
 
   # Einmalig mit Internet: docker compose run --rm daten
   # HamnetDB holen oder erneuern: docker compose run --rm daten python hamnetdb.py
+  # Feinere Höhendaten für Bayern: docker compose run --rm daten python bayern5.py
   daten:
     build: .
-    image: aredn-karte:4
+    image: aredn-karte:5
     profiles: [daten]
     command: python daten.py
     environment:
@@ -28,6 +29,7 @@ services:
       HAMNETDB_URL: ${HAMNETDB_URL:-https://hamnetdb.net}
     volumes:
       - ./daten:/daten
+      - netz:/netz:ro
 
 volumes:
   netz:

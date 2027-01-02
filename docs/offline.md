@@ -19,7 +19,7 @@ docker compose run --rm daten python hamnetdb.py
 ```
 
 ```sh
-docker save aredn-karte:4 -o aredn-karte.tar
+docker save aredn-karte:5 -o aredn-karte.tar
 ```
 
 Kopiere danach den ganzen Ordner samt `daten` und `aredn-karte.tar` auf den Docker-Rechner. Der Datenträger muss Dateien über 4 GB aufnehmen können. Mit FAT32 geht das nicht, mit exFAT schon.

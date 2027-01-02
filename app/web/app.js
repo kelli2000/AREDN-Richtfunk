@@ -55,7 +55,7 @@ const karte = new maplibregl.Map({
     glyphs: `${basis}fonts/{fontstack}/{range}.pbf`,
     sprite: `${basis}sprites/light`,
     sources: stand.karte ? {
-      protomaps: { type: "vector", url: `pmtiles://${basis}karte.pmtiles`, attribution: "© OpenStreetMap-Mitwirkende, Protomaps | Höhen: Copernicus DEM © DLR, Airbus; EU/ESA" },
+      protomaps: { type: "vector", url: `pmtiles://${basis}karte.pmtiles`, attribution: "© OpenStreetMap-Mitwirkende, Protomaps | Höhen: Copernicus DEM © DLR, Airbus; EU/ESA" + (stand.raster_5m ? "; Bayerische Vermessungsverwaltung – www.geodaten.bayern.de, CC BY 4.0, verändert" : "") },
     } : {},
     layers: stand.karte ? basemaps.layers("protomaps", basemaps.namedFlavor("light"), { lang: "de" })
       : [{ id: "leer", type: "background", paint: { "background-color": "#e8ebef" } }],
@@ -171,7 +171,7 @@ async function lade() {
     const r = await fetch(`api/profil?a=${q(ort.a)}&b=${q(ort.b)}`);
     const j = await r.json();
     if (nr !== anfrage) return;
-    profil = r.ok ? { d: j.entfernung_m, h: j.hoehen_m } : null;
+    profil = r.ok ? { d: j.entfernung_m, h: j.hoehen_m, fein: j.anteil_5m ?? 0 } : null;
     zeige();
     if (!r.ok) melde(j.fehler, true);
   } catch {
@@ -245,6 +245,7 @@ function zeige() {
     ["A → B", `${zahl(azimut(ort.a, ort.b), 1)}°, Neigung ${zahl(neig(r.za, r.zb), 1)}°`],
     ["B → A", `${zahl(azimut(ort.b, ort.a), 1)}°, Neigung ${zahl(neig(r.zb, r.za), 1)}°`],
     ["Freiraumdämpfung", `${zahl(20 * Math.log10(r.D / 1000) + 20 * Math.log10(r.mhz) + 32.45, 1)} dB`],
+    ["Höhenraster", profil.fein >= 0.9995 ? "5 m" : profil.fein ? `5 m auf ${zahl(Math.max(1, Math.floor(profil.fein * 100)))} % der Strecke, sonst 30 m` : "30 m"],
     ["Locator", `${locator(ort.a)} – ${locator(ort.b)}`],
   ];
   $("werte").replaceChildren(...w.map(([t, d]) => {
