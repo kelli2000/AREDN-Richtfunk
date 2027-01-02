@@ -32,6 +32,9 @@ Die Namen und Größen aller Landkreise, danach einen davon laden:
 
 ```sh
 docker compose run --rm daten python bayern5.py liste
+```
+
+```sh
 docker compose run --rm daten python bayern5.py "Landkreis Miesbach"
 ```
 
