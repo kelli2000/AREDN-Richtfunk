@@ -28,17 +28,27 @@ Eine Strecke zwischen zwei Koordinaten:
 docker compose run --rm daten python bayern5.py strecke 48.10,11.50 47.95,11.20
 ```
 
-Die Namen und Größen aller Landkreise, danach einen davon laden:
+Die Namen und Größen aller Landkreise zeigen:
 
 ```sh
 docker compose run --rm daten python bayern5.py liste
+```
+
+Einen davon laden:
+
+```sh
 docker compose run --rm daten python bayern5.py "Landkreis Miesbach"
 ```
 
-Ganz Bayern, im Hintergrund:
+Ganz Bayern im Hintergrund laden:
 
 ```sh
 docker compose run -d --name bayern5 daten python bayern5.py alle
+```
+
+Den Fortschritt ansehen:
+
+```sh
 docker logs --tail 3 bayern5
 ```
 

@@ -2,7 +2,7 @@
 
 [Zurück zur Übersicht](../README.md)
 
-> Version 4 läuft auf einer Synology (Stand 01.01.2027).
+> Version 4 läuft auf einer Synology (Stand 01.01.2027). Version 5 ist dort noch nicht bestätigt.
 
 Du brauchst den Container Manager (früher „Docker“) und einen SSH-Zugang mit Administratorrechten.
 
@@ -35,6 +35,8 @@ Du brauchst den Container Manager (früher „Docker“) und einen SSH-Zugang mi
    ```sh
    docker compose run --rm daten python hamnetdb.py
    ```
+
+   Wie du für Bayern [feinere Höhendaten](bayern5.md) lädst, steht auf einer eigenen Seite. Das geht auch später.
 
    ```sh
    docker compose up -d karte
